@@ -15,7 +15,17 @@ const PAST_DAYS = 14
 const FUTURE_DAYS = 41
 const COL = 316 // Spaltenbreite inkl. Abstand (Desktop)
 
-export function PlanView({ filter, setFilter }: { filter: string[]; setFilter: (ids: string[]) => void }) {
+export type PlanJump = { taskId: string; nonce: number }
+
+export function PlanView({
+  filter,
+  setFilter,
+  jump,
+}: {
+  filter: string[]
+  setFilter: (ids: string[]) => void
+  jump?: PlanJump | null
+}) {
   const { tasksOn, addTask, moveTask, quests } = useStore()
   const [showOther, setShowOther] = useLocalState('mainquest.planOtherOpen', false)
   const [questId, setQuestId] = useLocalState<string | null>('mainquest.lastQuest', null)
@@ -39,6 +49,19 @@ export function PlanView({ filter, setFilter }: { filter: string[]; setFilter: (
     el.scrollTo({ left: el.scrollLeft + delta - offset, behavior: smooth ? 'smooth' : 'auto' })
   }
   useEffect(() => scrollToToday(), [])
+  // Aus der Suche: zum Task scrollen und kurz hervorheben
+  useEffect(() => {
+    if (!jump) return
+    const t = setTimeout(() => {
+      const el = document.querySelector<HTMLElement>(`[data-task-id="${jump.taskId}"]`)
+      if (!el) return
+      el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' })
+      el.classList.remove('mq-flash')
+      void el.offsetWidth
+      el.classList.add('mq-flash')
+    }, 80)
+    return () => clearTimeout(t)
+  }, [jump])
   useEffect(() => {
     const reset = () => setDragDay(null)
     window.addEventListener('dragend', reset)

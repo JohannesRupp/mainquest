@@ -264,9 +264,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }
 
   // ---------- Timer ----------
-  const stopTimer: Store['stopTimer'] = async () => {
+  const stopTimer: Store['stopTimer'] = async (at) => {
     if (!running) return
-    const ended_at = new Date().toISOString()
+    const startMs = new Date(running.started_at).getTime()
+    const endMs = at ? Math.min(Date.now(), Math.max(startMs, at.getTime())) : Date.now()
+    const ended_at = new Date(endMs).toISOString()
     setEntries((xs) => xs.map((e) => (e.id === running.id ? { ...e, ended_at } : e)))
     const { error } = await supabase.from('time_entries').update({ ended_at }).eq('id', running.id)
     if (error) fail(error)

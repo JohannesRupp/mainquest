@@ -26,7 +26,7 @@ export function TimerBar({ onOpenFocus }: { onOpenFocus: () => void }) {
       <button onClick={onOpenFocus} title="Fokus-Modus" className="rounded-xl bg-panel-2 p-2 hover:bg-line">
         <Icon.focus className="h-4 w-4" />
       </button>
-      <button onClick={stopTimer} title="Stoppen" className="rounded-xl bg-panel-2 p-2 hover:bg-line">
+      <button onClick={() => stopTimer()} title="Stoppen" className="rounded-xl bg-panel-2 p-2 hover:bg-line">
         <Icon.stop className="h-4 w-4" />
       </button>
       {task && (

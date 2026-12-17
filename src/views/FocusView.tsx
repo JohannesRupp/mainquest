@@ -91,6 +91,7 @@ type PomoSettings = { focus: number; short: number; long: number; rounds: number
 type PomoState = { phase: Phase; round: number; endsAt: number | null; left: number | null }
 
 const DEFAULT_SETTINGS: PomoSettings = { focus: 25, short: 5, long: 15, rounds: 4 }
+export const POMO_STATE_KEY = 'mq-pomo-state'
 const PHASE_LABEL: Record<Phase, string> = { focus: 'Fokus', short: 'Kurze Pause', long: 'Lange Pause' }
 
 function chime() {
@@ -126,7 +127,7 @@ function PomodoroSession({ task, onBack, modeSwitch }: { task: Task; onBack: () 
   const quest = quests.find((q) => q.id === task.quest_id)
   const color = quest?.color ?? '#8a8a93'
   const [settings, setSettings] = useLocalState<PomoSettings>('mq-pomo-settings', DEFAULT_SETTINGS)
-  const [state, setState] = useLocalState<PomoState>('mq-pomo-state', { phase: 'focus', round: 1, endsAt: null, left: null })
+  const [state, setState] = useLocalState<PomoState>(POMO_STATE_KEY, { phase: 'focus', round: 1, endsAt: null, left: null })
   const [editing, setEditing] = useState(false)
   const isActive = state.endsAt !== null
   const now = useNow(isActive, 250)
@@ -144,7 +145,9 @@ function PomodoroSession({ task, onBack, modeSwitch }: { task: Task; onBack: () 
   }
 
   const advance = (withSignal: boolean) => {
-    if (state.phase === 'focus' && trackingThis) stopTimer()
+    // Abgelaufene Fokusphase: genau zum Phasenende stoppen (auch wenn die App zwischendurch zu war)
+    const expired = state.endsAt !== null && state.endsAt <= Date.now()
+    if (state.phase === 'focus' && trackingThis) stopTimer(expired ? new Date(state.endsAt!) : undefined)
     const next = nextOf(state)
     setState(next)
     if (withSignal) {
@@ -159,7 +162,9 @@ function PomodoroSession({ task, onBack, modeSwitch }: { task: Task; onBack: () 
     advanceRef.current = advance
   })
   useEffect(() => {
-    if (isActive && state.endsAt! <= now) advanceRef.current(true)
+    if (!isActive || state.endsAt! > now) return
+    // Lange nach dem Ende (App war zu): still weiterschalten, ohne Ton
+    advanceRef.current(now - state.endsAt! < 60_000)
   }, [now, isActive, state.endsAt])
 
   const start = () => {

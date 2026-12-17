@@ -49,3 +49,13 @@ textarea {
 .tabular {
   font-variant-numeric: tabular-nums;
 }
+
+/* Kurzes Aufleuchten, wenn die Suche zu einem Task springt */
+@keyframes mq-flash {
+  0%, 60% { box-shadow: 0 0 0 2px var(--color-accent); }
+  100% { box-shadow: 0 0 0 2px transparent; }
+}
+.mq-flash {
+  animation: mq-flash 1.8s ease-out;
+  border-radius: 0.75rem;
+}

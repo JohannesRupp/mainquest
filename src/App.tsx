@@ -12,8 +12,10 @@ import { QuestsView } from './views/QuestsView'
 import { DashboardView } from './views/DashboardView'
 import { SettingsView } from './views/SettingsView'
 import { TimeEntriesView } from './views/TimeEntriesView'
-import { FocusView } from './views/FocusView'
+import { FocusView, POMO_STATE_KEY } from './views/FocusView'
 import { TimerBar } from './components/TimerBar'
+import { SearchPalette, isMac } from './components/SearchPalette'
+import type { PlanJump } from './views/PlanView'
 import { Icon, PopoverPanel, usePopover } from './components/ui'
 
 export type Tab = 'home' | 'plan' | 'calendar' | 'focus' | 'quests' | 'review' | 'settings' | 'entries'
@@ -53,7 +55,43 @@ function Shell({ email }: { email: string }) {
   const [tab, setTabState] = useState<Tab>('home')
   const [lastTab, setLastTab] = useState<Tab>('home')
   const [planFilter, setPlanFilter] = useLocalState<string[]>('mainquest.planFilter', [])
-  const { loading, error, notice, clearMessages } = useStore()
+  const { loading, error, notice, clearMessages, quests, running, startTimer, stopTimer } = useStore()
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [jump, setJump] = useState<PlanJump | null>(null)
+
+  // Pomodoro läuft im Hintergrund weiter: auch außerhalb des Fokusmodus (und nach dem Wiederöffnen der App)
+  // die Zeiterfassung genau zum Ende der Fokusphase stoppen
+  useEffect(() => {
+    if (!running) return
+    const check = () => {
+      try {
+        const p = JSON.parse(localStorage.getItem(POMO_STATE_KEY) ?? 'null') as { phase: string; endsAt: number | null } | null
+        if (p?.phase === 'focus' && p.endsAt && p.endsAt <= Date.now() && new Date(running.started_at).getTime() < p.endsAt)
+          stopTimer(new Date(p.endsAt))
+      } catch {
+        /* nichts */
+      }
+    }
+    check()
+    const id = setInterval(check, 5000)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [running, stopTimer])
+
+  // Strg+K / Cmd+K öffnet die Suche
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setSearchOpen((o) => !o)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const setTab = (t: Tab) => {
     if (t !== 'focus') setLastTab(t)
@@ -68,7 +106,35 @@ function Shell({ email }: { email: string }) {
     return () => clearTimeout(t)
   }, [notice, clearMessages])
 
-  if (tab === 'focus' && !loading) return <FocusView onBack={closeFocus} onPlan={() => setTab('plan')} />
+  const search = searchOpen && (
+    <SearchPalette
+      onClose={() => setSearchOpen(false)}
+      onPage={setTab}
+      onQuest={(id) => {
+        setPlanFilter([id])
+        setTab('plan')
+      }}
+      onTask={(t) => {
+        const q = quests.find((x) => x.id === t.quest_id)
+        // Filter lösen, falls der Task sonst ausgeblendet wäre
+        if (planFilter.length && !(q && planFilter.includes(q.id))) setPlanFilter([])
+        setJump({ taskId: t.id, nonce: Date.now() })
+        setTab('plan')
+      }}
+      onFocusTask={(t) => {
+        if (running?.task_id !== t.id) startTimer(t.id)
+        setTab('focus')
+      }}
+    />
+  )
+
+  if (tab === 'focus' && !loading)
+    return (
+      <>
+        <FocusView onBack={closeFocus} onPlan={() => setTab('plan')} />
+        {search}
+      </>
+    )
 
   const wide = WIDE.includes(tab)
 
@@ -90,6 +156,14 @@ function Shell({ email }: { email: string }) {
             ))}
           </nav>
           <div className="flex-1" />
+          <button
+            onClick={() => setSearchOpen(true)}
+            className="flex w-64 items-center gap-2.5 rounded-xl border border-line bg-panel px-3 py-2 text-sm text-muted transition hover:border-white/20 hover:text-white"
+          >
+            <Icon.search className="h-4 w-4" />
+            <span className="flex-1 text-left">Suchen oder springen…</span>
+            <kbd className="rounded-md border border-line px-1.5 py-0.5 font-mono text-[11px]">{isMac ? '⌘K' : 'Strg K'}</kbd>
+          </button>
           <AccountMenu email={email} onNavigate={setTab} />
         </div>
       </header>
@@ -102,7 +176,16 @@ function Shell({ email }: { email: string }) {
             <img src="/favicon.svg" alt="" className="h-8 w-8" />
             <span className="text-lg font-bold tracking-tight">MainQuest</span>
           </div>
-          <AccountMenu email={email} onNavigate={setTab} />
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setSearchOpen(true)}
+              title="Suchen"
+              className="grid h-9 w-9 place-items-center rounded-full border border-line bg-panel text-muted transition hover:text-white"
+            >
+              <Icon.search className="h-4 w-4" />
+            </button>
+            <AccountMenu email={email} onNavigate={setTab} />
+          </div>
         </div>
         {tab !== 'home' && <TimerBar onOpenFocus={() => setTab('focus')} />}
         {error && (
@@ -117,7 +200,7 @@ function Shell({ email }: { email: string }) {
         ) : tab === 'home' ? (
           <HomeView />
         ) : tab === 'plan' ? (
-          <PlanView filter={planFilter} setFilter={setPlanFilter} />
+          <PlanView filter={planFilter} setFilter={setPlanFilter} jump={jump} />
         ) : tab === 'calendar' ? (
           <CalendarView />
         ) : tab === 'quests' ? (
@@ -152,6 +235,7 @@ function Shell({ email }: { email: string }) {
           )
         })}
       </nav>
+      {search}
     </div>
   )
 }

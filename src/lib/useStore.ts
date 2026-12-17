@@ -25,7 +25,8 @@ export interface Store {
   completeTask: (id: string) => Promise<void>
   reopenTask: (id: string) => Promise<void>
   startTimer: (taskId: string) => Promise<void>
-  stopTimer: () => Promise<void>
+  /** at: optionaler Endzeitpunkt (z. B. Ende einer Pomodoro-Phase), nie vor dem Start */
+  stopTimer: (at?: Date) => Promise<void>
   addManualEntry: (taskId: string, startedAt: Date, minutes: number) => Promise<void>
   updateEntry: (id: string, patch: { started_at: string; ended_at: string }) => Promise<void>
   deleteEntry: (id: string) => Promise<void>
