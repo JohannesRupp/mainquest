@@ -11,7 +11,7 @@ Läuft unter **https://mainquest.johannesrupp.com** und lässt sich auf dem iPho
 - **Timer** mit Start/Stopp, immer nur einer läuft gleichzeitig, sichtbar als Leiste oben
 - **Google-Kalender-Sync**: beim Abhaken wird jeder Zeitblock (ab 1 Minute) als Termin `✓ Taskname` eingetragen; Zielkalender wählbar
 - **Google-Tasks-Sync**: Tasks ohne Quest werden in „Meine Aufgaben“ gespiegelt (Titel, Datum, erledigt, löschen)
-- **Jahresziele**: jedes Ziel ist ein Berg mit Zähler, Camps bei 25/50/75 %, Soll-Stand für heute und Wochenübersicht (braucht Migration 005)
+- **Jahresziele**: jedes Ziel ist ein Berg mit Zähler, Camps bei 25/50/75 %, Soll-Stand für heute und Wochenübersicht, wahlweise als kompakte Liste (braucht Migration 005)
 - **Dashboard**: heute, diese Woche, Fokuszeit pro Tag (gestapelt nach Quest), Zeit nach Quest, Streak
 - **Sync über alle Geräte** via Supabase (Login per Magic Link)
 

@@ -3,6 +3,7 @@ import migrationSql from '../../supabase/migrations/005_year_goals.sql?raw'
 import { Mountain } from '../components/Mountain'
 import { Button, Card, Icon, Modal, QUEST_COLORS, inputBase, inputCls } from '../components/ui'
 import { addDays, dayKey, parseDay, startOfWeek } from '../lib/time'
+import { useLocalState } from '../lib/useLocalState'
 import { useYearGoals } from '../lib/useYearGoals'
 import { CAMPS, expectedFraction, fmtNum, stationIndex, sumLogs, type Pace, type YearGoal, type YearGoalInput, type YearGoalLog } from '../lib/yearGoals'
 
@@ -42,6 +43,8 @@ export function YearGoalsView() {
   const { status, error, clearError, logs } = store
   const [year, setYear] = useState(defaultYear)
   const [editing, setEditing] = useState<{ draft: Draft; id?: string } | null>(null)
+  const [layout, setLayout] = useLocalState<'list' | 'mountains'>('mainquest.goalsLayout', 'list')
+  const [openId, setOpenId] = useState<string | null>(null)
   const [loggingId, setLoggingId] = useState<string | null>(null)
 
   const goals = useMemo(() => store.goals.filter((g) => g.year === year), [store.goals, year])
@@ -65,7 +68,7 @@ export function YearGoalsView() {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 md:mb-8">
+      <div className="mb-4 flex items-end justify-between gap-4 md:mb-8">
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-medium tracking-tight md:text-4xl">Jahresziele</h1>
@@ -79,11 +82,11 @@ export function YearGoalsView() {
               </button>
             </div>
           </div>
-          <p className="mt-2 text-white/50">Jedes Ziel ist ein Berg. Jeder Eintrag bringt dich höher.</p>
+          <p className={`mt-2 text-white/50 ${goals.length ? 'hidden md:block' : ''}`}>Jedes Ziel ist ein Berg. Jeder Eintrag bringt dich höher.</p>
         </div>
         {goals.length > 0 && (
-          <Button variant="primary" className="px-5 py-2.5" onClick={newGoal}>
-            <Icon.plus className="h-4 w-4" /> Neues Ziel
+          <Button variant="primary" className="px-3 py-2.5 md:px-5" aria-label="Neues Ziel" onClick={newGoal}>
+            <Icon.plus className="h-4 w-4" /> <span className="hidden md:inline">Neues Ziel</span>
           </Button>
         )}
       </div>
@@ -96,7 +99,7 @@ export function YearGoalsView() {
       )}
 
       {goals.length > 0 && (
-        <div className="mb-6 grid grid-cols-3 overflow-hidden rounded-2xl border border-line bg-panel md:mb-8">
+        <div className="mb-4 grid grid-cols-3 overflow-hidden rounded-2xl border border-line bg-panel md:mb-8">
           <Stat label="Höhenmeter" value={fmtNum(meters)} sub={`von ${fmtNum(goals.length * SUMMIT_METERS)}`} />
           <Stat label="Gipfel" value={String(stats.filter((s) => s.fraction >= 1).length)} sub={`von ${goals.length}`} />
           <YearStat year={year} />
@@ -106,18 +109,48 @@ export function YearGoalsView() {
       {goals.length === 0 ? (
         <Suggestions year={year} onPick={(draft) => setEditing({ draft })} onBlank={newGoal} />
       ) : (
-        <div className="grid gap-5 lg:grid-cols-2 2xl:grid-cols-3">
-          {goals.map((g) => (
-            <GoalCard
-              key={g.id}
-              goal={g}
-              logs={logsOf.get(g.id) ?? []}
-              onPlus={() => store.addLog(g.id, 1)}
-              onLog={() => setLoggingId(g.id)}
-              onEdit={() => setEditing({ draft: g, id: g.id })}
-            />
-          ))}
-        </div>
+        <>
+          <div className="mb-4 flex w-fit rounded-xl border border-line bg-panel p-1 text-[15px]">
+            {(
+              [
+                ['list', 'Liste'],
+                ['mountains', 'Berge'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                aria-pressed={layout === id}
+                onClick={() => setLayout(id)}
+                className={`rounded-lg px-4 py-1.5 transition ${layout === id ? 'bg-panel-2 text-white' : 'text-white/45 hover:text-white'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className={layout === 'list' ? 'grid grid-cols-1 items-start gap-2 lg:grid-cols-2 lg:gap-3' : 'grid gap-5 lg:grid-cols-2 2xl:grid-cols-3'}>
+            {goals.map((g) => {
+              const props = {
+                goal: g,
+                logs: logsOf.get(g.id) ?? [],
+                onPlus: () => store.addLog(g.id, 1),
+                onLog: () => setLoggingId(g.id),
+                onEdit: () => setEditing({ draft: g, id: g.id }),
+              }
+              if (layout === 'mountains') return <GoalCard key={g.id} {...props} />
+              const open = openId === g.id
+              return (
+                <div key={g.id} className="min-w-0">
+                  <GoalRow {...props} open={open} onToggle={() => setOpenId(open ? null : g.id)} />
+                  {open && (
+                    <div className="mt-2">
+                      <GoalCard {...props} />
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </>
       )}
 
       {goals.length > 0 && goals.length < 4 && (
@@ -193,7 +226,60 @@ function paceStatus(goal: YearGoal, value: number, expected: number | null): { t
   return { text: 'Genau im Plan', cls: 'text-good' }
 }
 
-function GoalCard({ goal, logs, onPlus, onLog, onEdit }: { goal: YearGoal; logs: YearGoalLog[]; onPlus: () => void; onLog: () => void; onEdit: () => void }) {
+interface GoalProps {
+  goal: YearGoal
+  logs: YearGoalLog[]
+  onPlus: () => void
+  onLog: () => void
+  onEdit: () => void
+}
+
+/** Kompakte Zeile: Stand, Balken mit Soll-Strich und +1. Antippen klappt den Berg auf */
+function GoalRow({ goal, logs, onPlus, open, onToggle }: GoalProps & { open: boolean; onToggle: () => void }) {
+  const value = sumLogs(logs)
+  const expected = expectedFraction(goal)
+  const status = paceStatus(goal, value, expected)
+  const today = sumLogs(logs.filter((l) => l.logged_on === dayKey()))
+
+  return (
+    <div className={`flex items-center gap-3 rounded-2xl border bg-panel p-2.5 pl-3 ${open ? 'border-white/25' : 'border-line'}`}>
+      <button onClick={onToggle} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 text-lg" style={{ borderColor: goal.color }}>
+          {goal.emoji}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline justify-between gap-3">
+            <span className="line-clamp-2 text-[15px] leading-snug">{goal.title}</span>
+            <span className="tabular shrink-0 text-[15px]">
+              {fmtNum(value)}
+              <span className="text-white/40"> / {fmtNum(goal.target)}</span>
+            </span>
+          </span>
+          <span className="relative mt-1.5 block h-1.5 rounded-full bg-white/[0.08]">
+            <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.min(100, (value / goal.target) * 100)}%`, background: goal.color }} />
+            {expected !== null && expected > 0 && value < goal.target && (
+              <span className="absolute -top-0.5 h-2.5 w-0.5 -translate-x-1/2 rounded-full bg-white" style={{ left: `${expected * 100}%` }} />
+            )}
+          </span>
+          <span className="mt-1 flex justify-between gap-3 text-xs">
+            <span className={`truncate ${status.cls}`}>{status.text}</span>
+            {today > 0 && <span className="shrink-0 text-good">heute +{fmtNum(today)}</span>}
+          </span>
+        </span>
+      </button>
+      <button
+        onClick={onPlus}
+        aria-label={`${goal.title}: 1 eintragen`}
+        className="h-12 w-12 shrink-0 rounded-xl font-semibold text-black transition hover:brightness-110 active:scale-95"
+        style={{ background: goal.color }}
+      >
+        +1
+      </button>
+    </div>
+  )
+}
+
+function GoalCard({ goal, logs, onPlus, onLog, onEdit }: GoalProps) {
   const value = sumLogs(logs)
   const fraction = value / goal.target
   const expected = expectedFraction(goal)
