@@ -16,6 +16,7 @@ const PAGES: { label: string; icon: keyof typeof Icon; tab: Tab; words?: string 
   { label: 'Kalender', icon: 'calendar', tab: 'calendar', words: 'calendar' },
   { label: 'Fokus', icon: 'focus', tab: 'focus', words: 'focus pomodoro timer' },
   { label: 'Quests', icon: 'sword', tab: 'quests', words: 'ziele' },
+  { label: 'Jahresziele', icon: 'mountain', tab: 'goals', words: 'ziele vorsätze berg gipfel' },
   { label: 'Review', icon: 'review', tab: 'review', words: 'dashboard statistik' },
   { label: 'Einstellungen', icon: 'gear', tab: 'settings', words: 'settings' },
   { label: 'Zeiteinträge', icon: 'clock', tab: 'entries', words: 'zeiten entries' },

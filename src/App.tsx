@@ -9,6 +9,7 @@ import { HomeView } from './views/HomeView'
 import { PlanView } from './views/PlanView'
 import { CalendarView } from './views/CalendarView'
 import { QuestsView } from './views/QuestsView'
+import { YearGoalsView } from './views/YearGoalsView'
 import { DashboardView } from './views/DashboardView'
 import { SettingsView } from './views/SettingsView'
 import { TimeEntriesView } from './views/TimeEntriesView'
@@ -18,7 +19,7 @@ import { SearchPalette, isMac } from './components/SearchPalette'
 import type { PlanJump } from './views/PlanView'
 import { Icon, PopoverPanel, usePopover } from './components/ui'
 
-export type Tab = 'home' | 'plan' | 'calendar' | 'focus' | 'quests' | 'review' | 'settings' | 'entries'
+export type Tab = 'home' | 'plan' | 'calendar' | 'focus' | 'quests' | 'goals' | 'review' | 'settings' | 'entries'
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
@@ -40,16 +41,17 @@ export default function App() {
   )
 }
 
-const NAV: { id: Tab; label: string; icon: keyof typeof Icon }[] = [
+const NAV: { id: Tab; label: string; short?: string; icon: keyof typeof Icon }[] = [
   { id: 'home', label: 'Home', icon: 'home' },
   { id: 'plan', label: 'Plan', icon: 'plan' },
   { id: 'calendar', label: 'Kalender', icon: 'calendar' },
   { id: 'focus', label: 'Fokus', icon: 'focus' },
   { id: 'quests', label: 'Quests', icon: 'sword' },
+  { id: 'goals', label: 'Jahresziele', short: 'Ziele', icon: 'mountain' },
   { id: 'review', label: 'Review', icon: 'review' },
 ]
 
-const WIDE: Tab[] = ['home', 'plan', 'calendar', 'quests', 'review']
+const WIDE: Tab[] = ['home', 'plan', 'calendar', 'quests', 'goals', 'review']
 
 function Shell({ email }: { email: string }) {
   const [tab, setTabState] = useState<Tab>('home')
@@ -210,6 +212,8 @@ function Shell({ email }: { email: string }) {
               setTab('plan')
             }}
           />
+        ) : tab === 'goals' ? (
+          <YearGoalsView />
         ) : tab === 'review' ? (
           <DashboardView />
         ) : tab === 'entries' ? (
@@ -220,7 +224,7 @@ function Shell({ email }: { email: string }) {
       </main>
 
       {/* Tab-Leiste Mobil */}
-      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-6 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-7 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         {NAV.map((n) => {
           const I = Icon[n.icon]
           return (
@@ -230,7 +234,7 @@ function Shell({ email }: { email: string }) {
               className={`flex flex-col items-center gap-1 py-2.5 text-[10.5px] ${tab === n.id ? 'text-accent' : 'text-muted'}`}
             >
               <I className="h-5 w-5" />
-              {n.label}
+              {n.short ?? n.label}
             </button>
           )
         })}

@@ -59,3 +59,19 @@ textarea {
   animation: mq-flash 1.8s ease-out;
   border-radius: 0.75rem;
 }
+
+/* Jahresziele: Kletterer gleitet zum neuen Stand, Meldung beim Erreichen eines Camps */
+.mq-climber {
+  transition: transform 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+@keyframes mq-party {
+  0% { opacity: 0; transform: translateY(14px) scale(0.8); }
+  12%, 75% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-14px); }
+}
+.mq-party {
+  animation: mq-party 2.4s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mq-climber { transition: none; }
+}

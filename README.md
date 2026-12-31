@@ -11,6 +11,7 @@ Läuft unter **https://mainquest.johannesrupp.com** und lässt sich auf dem iPho
 - **Timer** mit Start/Stopp, immer nur einer läuft gleichzeitig, sichtbar als Leiste oben
 - **Google-Kalender-Sync**: beim Abhaken wird jeder Zeitblock (ab 1 Minute) als Termin `✓ Taskname` eingetragen; Zielkalender wählbar
 - **Google-Tasks-Sync**: Tasks ohne Quest werden in „Meine Aufgaben“ gespiegelt (Titel, Datum, erledigt, löschen)
+- **Jahresziele**: jedes Ziel ist ein Berg mit Zähler, Camps bei 25/50/75 %, Soll-Stand für heute und Wochenübersicht (braucht Migration 005)
 - **Dashboard**: heute, diese Woche, Fokuszeit pro Tag (gestapelt nach Quest), Zeit nach Quest, Streak
 - **Sync über alle Geräte** via Supabase (Login per Magic Link)
 
@@ -26,7 +27,7 @@ src/
   lib/google.ts        OAuth-Token, Google Calendar & Google Tasks API
   lib/useGoogleTasksSync.ts  Abgleich Tasks ohne Quest -> Google Tasks
   lib/time.ts          Zeitberechnungen
-  views/               Home, Plan, Kalender, Fokus, Quests, Dashboard, Einstellungen, Login
+  views/               Home, Plan, Kalender, Fokus, Quests, Jahresziele, Dashboard, Einstellungen, Login
 supabase/schema.sql    Basisschema inkl. Row Level Security
 supabase/migrations/   Spätere Schemaänderungen, der Reihe nach ausführen
 ```

@@ -84,6 +84,7 @@ export const Icon = {
   back: P('M19 12H5M11 6l-6 6 6 6'),
   pause: P('M8 5v14M16 5v14'),
   search: P('M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4'),
+  mountain: P('M2.5 20L9.5 7l4 7 2.5-4 5.5 10zM9.5 7V3l4 1.5-4 1.5'),
   skip: P('M6 5l9 7-9 7zM18 5v14'),
   target: P('M12 21a9 9 0 100-18 9 9 0 000 18zM12 16a4 4 0 100-8 4 4 0 000 8zM12 12h.01'),
   playFill: (props: { className?: string }) => (
